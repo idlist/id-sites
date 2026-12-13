@@ -1,7 +1,7 @@
 {
   "noteListTitle": "ISOLATED ISLE",
   "noNotes": "Unfortunately, there are no notes in this language yet.",
-  "noteListEpilog": "The world, an ocean; |you and I, islands adrift.",
+  "noteListEpilog": "{beginspan}The world, an ocean; {endspan}{beginspan}you and I, islands adrift.{endspan}",
   "backToNoteList": "Back to Notes",
   "dateCreated": "Created at ",
   "dateUpdated": "Updated at ",

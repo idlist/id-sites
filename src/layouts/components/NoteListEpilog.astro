@@ -10,16 +10,15 @@ interface Props {
 const { locale = 'en' } = Astro.props
 const { m } = useI18n(locale)
 
-const message = m.noteListEpilog()
-const splitted = message
-  .split('|')
-  .map((segments) => `<span>${segments}</span>`)
-  .join('')
+const message = m.noteListEpilog({
+  beginspan: '<span>',
+  endspan: '</span>',
+})
 ---
 
 <div class="note-list-epilogue">
   <div class="icon"><IconIslandSmall /></div>
-  <p set:html={splitted}></p>
+  <p set:html={message}></p>
 </div>
 
 <style lang="scss">
