@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",
+    "@astrojs/sitemap": "^3.7.8",
     "@astrojs/vue": "^7.1.7",
     "@vueuse/core": "^15.1.0",
     "animejs": "^4.5.0",

@@ -1,13 +1,13 @@
 @font-face {
   font-family: "Exo";
-  src: url("/fonts/exo.medium.woff2");
+  src: url("/_astro/fonts/exo.medium.woff2");
   font-weight: 500;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Exo";
-  src: url("/fonts/exo.medium.italic.woff2");
+  src: url("/_astro/fonts/exo.medium.italic.woff2");
   font-weight: 500;
   font-style: italic;
   font-display: swap;
@@ -15,14 +15,14 @@
 
 @font-face {
   font-family: "Exo";
-  src: url("/fonts/exo.demi-bold.woff2");
+  src: url("/_astro/fonts/exo.demi-bold.woff2");
   font-weight: 600;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Exo";
-  src: url("/fonts/exo.demi-bold.italic.woff2");
+  src: url("/_astro/fonts/exo.demi-bold.italic.woff2");
   font-weight: 600;
   font-style: italic;
   font-display: swap;
@@ -30,20 +30,20 @@
 
 @font-face {
   font-family: "Inter";
-  src: url("/fonts/inter.vf.woff2");
+  src: url("/_astro/fonts/inter.vf.woff2");
   font-display: swap;
 }
 
 @font-face {
   font-family: "Inter";
-  src: url("/fonts/inter.vf.italic.woff2");
+  src: url("/_astro/fonts/inter.vf.italic.woff2");
   font-style: italic;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Cascadia Code";
-  src: url("/fonts/cascadia-code.woff2");
+  src: url("/_astro/fonts/cascadia-code.woff2");
   font-style: italic;
   font-display: swap;
 }

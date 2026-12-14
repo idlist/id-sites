@@ -75,7 +75,7 @@ function createCallout(type: string, title: Child, content: Child) {
       h('div', { class: ['header'] }, [
         h('img', {
           class: ['icon'],
-          src: `/assets/${type}.svg`,
+          src: `/_astro/assets/${type}.svg`,
           alt: '',
           'aria-hidden': true,
         }),

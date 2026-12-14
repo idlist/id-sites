@@ -1,5 +1,6 @@
 import { satteri, satteriHeadingIdsPlugin as headingIds } from '@astrojs/markdown-satteri'
 import mdx from '@astrojs/mdx'
+import sitemap from '@astrojs/sitemap'
 import vue from '@astrojs/vue'
 import { defineConfig } from 'astro/config'
 import path from 'node:path'
@@ -55,6 +56,20 @@ export default defineConfig({
       rolldownOptions: {
         output: {
           postBanner: licenseNotice,
+          assetFileNames: '_astro/assets/[name].[hash].[extname]',
+        },
+      },
+    },
+    environments: {
+      client: {
+        build: {
+          rolldownOptions: {
+            output: {
+              entryFileNames: '_astro/js/[name].[hash].js',
+              chunkFileNames: '_astro/js/[name].[hash].js',
+              assetFileNames: '_astro/assets/[name].[hash].[extname]',
+            },
+          },
         },
       },
     },
@@ -78,9 +93,8 @@ export default defineConfig({
     ],
   },
   integrations: [
-    vue({
-      include: [/\.vue$/, /\.vmd$/],
-    }),
+    vue({ include: [/\.vue$/, /\.vmd$/] }),
     mdx(),
+    sitemap(),
   ],
 })

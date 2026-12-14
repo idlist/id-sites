@@ -18,7 +18,7 @@ export const headingAnchors = defineHastPlugin({
 function createAnchor(id: string) {
   return (
     h('a', { href: `#${id}`, class: ['id-heading-anchor'] }, [
-      h('img', { src: '/assets/link.svg', alt: '', 'aria-hidden': true }),
+      h('img', { src: '/_astro/assets/link.svg', alt: '', 'aria-hidden': true }),
     ])
   )
 }
