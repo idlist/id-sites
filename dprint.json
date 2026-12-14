@@ -1,0 +1,24 @@
+{
+  "lineWidth": 100,
+  "typescript": {
+    "semiColons": "asi",
+    "quoteStyle": "alwaysSingle"
+  },
+  "json": {
+    "trailingCommas": "jsonc"
+  },
+  "markdown": {
+    "emphasisKind": "asterisks",
+    "table.cellPadding": "space"
+  },
+  "excludes": [
+    "**/node_modules",
+    "**/*-lock.json",
+    "**/*.svg"
+  ],
+  "plugins": [
+    "npm:@dprint/typescript@0.96.1",
+    "npm:@dprint/json@0.24.0",
+    "npm:@dprint/markdown@0.28.2"
+  ]
+}
