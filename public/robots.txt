@@ -2,3 +2,4 @@
 
 User-agent: *
 Allow: /
+License: https://idl.ist/license.xml
