@@ -5,8 +5,5 @@ export default defineConfig({
     name: 'id-sites',
     compatibilityDate: '2026-12-14',
     workersDev: false,
-    assets: {
-      basePath: './dist',
-    },
   },
 })
