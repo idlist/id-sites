@@ -17,6 +17,10 @@ function toAbsolute(relative: string) {
   return path.resolve(import.meta.dirname, relative)
 }
 
+function simplifyName(name: string) {
+  return name.replace(/astro_astro_type_script_index_(\d+)_lang/, '$1')
+}
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://idl.ist',
@@ -65,8 +69,8 @@ export default defineConfig({
         build: {
           rolldownOptions: {
             output: {
-              entryFileNames: '_astro/js/[name].[hash].js',
-              chunkFileNames: '_astro/js/[name].[hash].js',
+              entryFileNames: (info) => `_astro/js/${simplifyName(info.name)}.[hash].js`,
+              chunkFileNames: (info) => `_astro/js/${simplifyName(info.name)}.[hash].js`,
               assetFileNames: '_astro/assets/[name].[hash].[extname]',
             },
           },
