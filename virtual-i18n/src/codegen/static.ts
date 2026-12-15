@@ -1,10 +1,10 @@
 import type { Messages, SlotHandlerRecord } from '..'
 import { strSlot } from '../slots'
 import { appendNamespace, code, codelines, joinText } from '../utils'
-import { escapeBranches, escapeMessage, generateDtsInCommon, generateJsInCommon } from './common'
 import { defineGenerator } from './define'
+import { escapeBranches, escapeMessage, generateSharedDts, generateSharedJs } from './shared'
 
-function generateMessageFunctions(
+function generateMessagesJs(
   messages: Messages,
   slotHandlers: SlotHandlerRecord,
 ) {
@@ -52,7 +52,7 @@ ${key}: (params) => {
   return tmplFunctions
 }
 
-function generateDtsForMessages(messages: Messages, slotHandlers: SlotHandlerRecord) {
+function generateMessagesDts(messages: Messages, slotHandlers: SlotHandlerRecord) {
   const dtsFunctions: string[] = []
 
   for (const [key, langTokensRecord] of messages.entries()) {
@@ -88,8 +88,8 @@ ${key}: ${paramsDefs ? `(params: { ${paramsDefs} })` : '()'} => string,
 export const generatorForStatic = defineGenerator({
   js(context) {
     const { messages, slotHandlers, supportedLocales } = context
-    const tmplCommon = generateJsInCommon(supportedLocales)
-    const tmplMessages = generateMessageFunctions(messages, slotHandlers)
+    const tmplCommon = generateSharedJs(supportedLocales)
+    const tmplMessages = generateMessagesJs(messages, slotHandlers)
 
     // Generated code for type: 'static' is for SSG,
     // so the cost of creating a new closure on each `useI18n()` call is at build time.
@@ -123,8 +123,8 @@ export function useI18n(locale) {
       const id = appendNamespace(virtualModuleId, instance)
       const messages = messagesPerInstance.get(instance.namespace)!
       const supportedLocales = supportedLocalesPerInstance[instance.namespace]
-      const dtsCommon = generateDtsInCommon(supportedLocales)
-      const dtsMessages = generateDtsForMessages(messages, slotHandlers)
+      const dtsCommon = generateSharedDts(supportedLocales)
+      const dtsMessages = generateMessagesDts(messages, slotHandlers)
 
       dtsModules.push(code`
 declare module '${id}' {

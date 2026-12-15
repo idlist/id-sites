@@ -21,7 +21,7 @@ export function escapeBranches(
   return escapedBranches
 }
 
-export function generateJsInCommon(supportedLocales: Set<string>) {
+export function generateSharedJs(supportedLocales: Set<string>) {
   const localeValues = supportedLocales.values()
     .map(lang => `'${lang}'`)
     .toArray()
@@ -41,7 +41,7 @@ export function toMessage(stringOrMessage) {
 }`
 }
 
-export function generateDtsInCommon(supportedLocales: Set<string>) {
+export function generateSharedDts(supportedLocales: Set<string>) {
   const localeTypes = supportedLocales.values()
     .map(lang => `'${lang}'`)
     .toArray()
