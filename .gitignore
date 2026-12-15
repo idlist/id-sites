@@ -10,4 +10,4 @@ node_modules/
 package.sc.json
 
 # AI slops
-/.clinerules
+/AGENTS.md

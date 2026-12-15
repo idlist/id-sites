@@ -1,11 +1,12 @@
 import fs, { type Dirent } from 'node:fs'
 import path from 'node:path'
 import { type Logger, normalizePath, type Plugin } from 'vite'
+import { generateDts, generateJs } from './codegen'
 import { numSlot, oneOtherSlot, strSlot, type VirtualI18nSlot } from './slots'
 import { type Token, tokenize } from './tokenizer'
-import { code, codelines, joinText } from './utils'
+import { joinText } from './utils'
 
-type LocaleType = 'vue' | 'static'
+export type LocaleType = 'vue' | 'static'
 
 interface LocaleOptions {
   type?: LocaleType
@@ -23,7 +24,7 @@ export interface PluginOptions extends Partial<LocaleOptions> {
   customSlotHandlers?: VirtualI18nSlot[]
 }
 
-interface LocaleInstance {
+export interface LocaleInstance {
   namespace: string
   type: LocaleType
   folder: string
@@ -33,13 +34,13 @@ interface LocaleInstance {
 type SupportedLocalesPerInstance = Record<string, Set<string>>
 
 type LangTokensRecord = Record<string, Token[]>
-type Messages = Map<string, LangTokensRecord>
-type MessagesPerInstance = Map<string, Messages>
+export type Messages = Map<string, LangTokensRecord>
+export type MessagesPerInstance = Map<string, Messages>
 
-type InstanceMap = Map<string, LocaleInstance>
-type SlotHandlerRecord = Record<string, VirtualI18nSlot>
+export type InstanceMap = Map<string, LocaleInstance>
+export type SlotHandlerRecord = Record<string, VirtualI18nSlot>
 
-interface MessageContext {
+export interface MessageContext {
   supportedLocalesPerInstance: SupportedLocalesPerInstance
   messagesPerInstance: MessagesPerInstance
   filesToWatch: string[]
@@ -49,32 +50,11 @@ const defaultDtsEmitPath = 'virtual-i18n.d.ts'
 
 const validKeyPattern = /^[A-Za-z_$][\w$]*$/
 
-function escapeMessage(message: string): string {
-  return message
-    .replace(/\\/g, '\\\\')
-    .replace(/`/g, '\\`')
-    .replace(/\$\{/g, '\\${')
-}
-
-function escapeBranches(
-  branches: Record<string, string>,
-  name: string,
-): Record<string, string> {
-  const escapedBranches: Record<string, string> = {}
-
-  for (const [branchName, branchString] of Object.entries(branches)) {
-    escapedBranches[branchName] = escapeMessage(branchString)
-      .replace(/#/g, () => `\${params.${name}}`)
-  }
-
-  return escapedBranches
-}
-
 function getInstanceName(instance: LocaleInstance) {
   return instance.namespace === '' ? 'main instance' : `instance "${instance.namespace}"`
 }
 
-function appendNamespace(id: string, instance: LocaleInstance) {
+export function appendNamespace(id: string, instance: LocaleInstance) {
   return instance.namespace === '' ? id : `${id}/${instance.namespace}`
 }
 
@@ -230,274 +210,6 @@ function loadMessageContext(
     messagesPerInstance,
     filesToWatch,
   }
-}
-
-const switchTargets: Record<LocaleType, string> = {
-  vue: 'locale.value',
-  static: 'locale',
-}
-
-function generateJsInCommon(supportedLocales: Set<string>) {
-  const localeValues = supportedLocales.values()
-    .map(lang => `'${lang}'`)
-    .toArray()
-    .join(', ')
-
-  return codelines`
-export const allLocales = new Set([${localeValues}])
-
-export const supportedLocales = new Set([${localeValues}])
-
-export function toMessage(stringOrMessage) {
-  if (typeof stringOrMessage === 'string') {
-    return stringOrMessage
-  } else {
-    return stringOrMessage()
-  }
-}`
-}
-
-function generateMessageFunctions(
-  messages: Messages,
-  slotHandlers: SlotHandlerRecord,
-  type: LocaleType,
-) {
-  const target = switchTargets[type]
-  const tmplFunctions: string[] = []
-
-  for (const [key, langTokensRecord] of messages.entries()) {
-    const tmplBranches: string[] = []
-
-    for (const [lang, tokens] of Object.entries(langTokensRecord)) {
-      const tmplValues: string[] = []
-
-      for (const token of tokens) {
-        if (token.type === 'text') {
-          const escapedMessage = escapeMessage(token.text)
-          tmplValues.push(escapedMessage)
-        }
-
-        if (token.type === 'slot') {
-          const handler = slotHandlers[token.slotType] ?? strSlot
-
-          const tmplSlot = handler.generateCode({
-            key,
-            name: token.slotName,
-            branches: escapeBranches(token.branches, token.slotName),
-          })
-          tmplValues.push(tmplSlot)
-        }
-      }
-
-      tmplBranches.push(codelines`
-case '${lang}': return \`${joinText(tmplValues)}\`
-`)
-    }
-
-    tmplFunctions.push(codelines`
-${key}: (params) => {
-  switch (${target}) {
-    ${tmplBranches}
-    default: return '${key}'
-  }
-},
-`)
-  }
-
-  return tmplFunctions
-}
-
-function generateJs(
-  instance: LocaleInstance,
-  messages: Messages,
-  slotHandlers: SlotHandlerRecord,
-  supportedLocales: Set<string>,
-): string {
-  switch (instance.type) {
-    case 'vue':
-      return generateJsForVue(instance, messages, slotHandlers, supportedLocales)
-    case 'static':
-      return generateJsForStatic(messages, slotHandlers, supportedLocales)
-  }
-}
-
-function generateJsForVue(
-  instance: LocaleInstance,
-  messages: Messages,
-  slotHandlers: SlotHandlerRecord,
-  supportedLocales: Set<string>,
-): string {
-  const tmplCommon = generateJsInCommon(supportedLocales)
-  const tmplMessages = generateMessageFunctions(messages, slotHandlers, 'vue')
-  const tmplLocale = instance.defaultLocale!
-
-  return code`
-import { ref } from 'vue'
-
-${tmplCommon}
-
-export const locale = ref('${tmplLocale}')
-
-export const m = {
-  ${tmplMessages}
-}
-`
-}
-
-function generateJsForStatic(
-  messages: Messages,
-  slotHandlers: SlotHandlerRecord,
-  supportedLocales: Set<string>,
-): string {
-  const tmplCommon = generateJsInCommon(supportedLocales)
-  const tmplMessages = generateMessageFunctions(messages, slotHandlers, 'static')
-
-  // Generated code for type: 'static' is for SSG,
-  // so the cost of creating a new closure on each `useI18n()` call is at build time.
-  // This is optimizable, but I'm keeping current design so that the code is simpler
-  // and I can reuse the generation of the message functions.
-  return code`
-${tmplCommon}
-
-export function useI18n(locale) {
-  return {
-    m: {
-      ${tmplMessages}
-    }
-  }
-}
-`
-}
-
-function generateDtsInCommon(supportedLocales: Set<string>) {
-  const localeTypes = supportedLocales.values()
-    .map(lang => `'${lang}'`)
-    .toArray()
-    .join(' | ') || 'never'
-
-  return codelines`
-export type VirtualMessage = () => string
-
-export type SupportedLocale = ${localeTypes}
-
-export const allLocales: Set<SupportedLocale>
-
-export const supportedLocales: Set<string>
-
-export function toMessage(stringOrMessage: string | VirtualMessage): string
-`
-}
-
-function generateDtsForMessages(messages: Messages, slotHandlers: SlotHandlerRecord) {
-  const dtsFunctions: string[] = []
-
-  for (const [key, langTokensRecord] of messages.entries()) {
-    const slotTypeMap = new Map<string, Set<string>>()
-
-    for (const tokens of Object.values(langTokensRecord)) {
-      for (const token of tokens) {
-        if (token.type !== 'slot') continue
-
-        const handler = slotHandlers[token.slotType] ?? strSlot
-        const typeString = handler.generateType({
-          branches: token.branches,
-        })
-
-        const slotType = slotTypeMap.getOrInsert(token.slotName, new Set())
-        slotType.add(typeString)
-      }
-    }
-
-    const paramsDefs = slotTypeMap.entries()
-      .map(([name, types]) => `${name}: ${[...types].join(' | ')}`)
-      .toArray()
-      .join(', ')
-
-    dtsFunctions.push(codelines`
-${key}: ${paramsDefs ? `(params: { ${paramsDefs} })` : '()'} => string,
-`)
-  }
-
-  return dtsFunctions
-}
-
-function generateDts(
-  virtualModuleId: string,
-  context: MessageContext,
-  instanceMap: InstanceMap,
-  slotHandlers: SlotHandlerRecord,
-): string {
-  const dtsModules: string[] = []
-
-  for (const instance of instanceMap.values()) {
-    const id = appendNamespace(virtualModuleId, instance)
-
-    const messages = context.messagesPerInstance.get(instance.namespace)!
-    const locales = context.supportedLocalesPerInstance[instance.namespace]
-
-    switch (instance.type) {
-      case 'vue':
-        dtsModules.push(generateDtsForVue(id, slotHandlers, messages, locales))
-        break
-      case 'static':
-        dtsModules.push(generateDtsForStatic(id, slotHandlers, messages, locales))
-        break
-    }
-  }
-
-  return code`
-// Generated by vue-virtual-i18n
-
-${dtsModules}
-`
-}
-
-function generateDtsForVue(
-  virtualModuleId: string,
-  slotHandlers: SlotHandlerRecord,
-  messages: Messages,
-  supportedLocales: Set<string>,
-) {
-  const dtsCommon = generateDtsInCommon(supportedLocales)
-  const dtsMessages = generateDtsForMessages(messages, slotHandlers)
-
-  return code`
-declare module '${virtualModuleId}' {
-  import type { Ref } from 'vue'
-
-  ${dtsCommon}
-
-  export const locale: Ref<SupportedLocale>
-
-  export const m: {
-    ${dtsMessages}
-  }
-}
-`
-}
-
-function generateDtsForStatic(
-  virtualModuleId: string,
-  slotHandlers: SlotHandlerRecord,
-  messages: Messages,
-  supportedLocales: Set<string>,
-) {
-  const dtsCommon = generateDtsInCommon(supportedLocales)
-  const dtsMessages = generateDtsForMessages(messages, slotHandlers)
-
-  return code`
-declare module '${virtualModuleId}' {
-  ${dtsCommon}
-
-  interface MessageCollection {
-    m: {
-      ${dtsMessages}
-    }
-  }
-
-  export function useI18n(locale: SupportedLocale): MessageCollection
-}
-`
 }
 
 function resolveInstances(logger: Logger, options: PluginOptions) {
