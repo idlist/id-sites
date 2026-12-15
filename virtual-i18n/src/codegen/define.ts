@@ -1,15 +1,14 @@
 import type { InstanceMap, LocaleInstance, MessageContext, Messages, SlotHandlerRecord } from '..'
 
-interface JsGeneratorContext {
+export interface JsGeneratorContext {
   instance: LocaleInstance
   messages: Messages
   slotHandlers: SlotHandlerRecord
   supportedLocales: Set<string>
 }
 
-interface DtsGeneratorContext {
+export interface DtsGeneratorContext extends MessageContext {
   virtualModuleId: string
-  context: MessageContext
   instanceMap: InstanceMap
   slotHandlers: SlotHandlerRecord
 }

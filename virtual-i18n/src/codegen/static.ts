@@ -1,5 +1,4 @@
-import { appendNamespace } from '..'
-import { code } from '../utils'
+import { appendNamespace, code } from '../utils'
 import {
   generateDtsForMessages,
   generateDtsInCommon,
@@ -31,15 +30,21 @@ export function useI18n(locale) {
 `
   },
   dts(context) {
-    const { virtualModuleId, context: messageContext, instanceMap, slotHandlers } = context
+    const {
+      virtualModuleId,
+      supportedLocalesPerInstance,
+      messagesPerInstance,
+      instanceMap,
+      slotHandlers,
+    } = context
     const dtsModules: string[] = []
 
     for (const instance of instanceMap.values()) {
       if (instance.type !== 'static') continue
 
       const id = appendNamespace(virtualModuleId, instance)
-      const messages = messageContext.messagesPerInstance.get(instance.namespace)!
-      const supportedLocales = messageContext.supportedLocalesPerInstance[instance.namespace]
+      const messages = messagesPerInstance.get(instance.namespace)!
+      const supportedLocales = supportedLocalesPerInstance[instance.namespace]
       const dtsCommon = generateDtsInCommon(supportedLocales)
       const dtsMessages = generateDtsForMessages(messages, slotHandlers)
 

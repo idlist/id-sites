@@ -4,7 +4,7 @@ import { type Logger, normalizePath, type Plugin } from 'vite'
 import { generateDts, generateJs } from './codegen'
 import { numSlot, oneOtherSlot, strSlot, type VirtualI18nSlot } from './slots'
 import { type Token, tokenize } from './tokenizer'
-import { joinText } from './utils'
+import { appendNamespace, joinText } from './utils'
 
 export type LocaleType = 'vue' | 'static'
 
@@ -31,7 +31,7 @@ export interface LocaleInstance {
   defaultLocale?: string
 }
 
-type SupportedLocalesPerInstance = Record<string, Set<string>>
+export type SupportedLocalesPerInstance = Record<string, Set<string>>
 
 type LangTokensRecord = Record<string, Token[]>
 export type Messages = Map<string, LangTokensRecord>
@@ -52,10 +52,6 @@ const validKeyPattern = /^[A-Za-z_$][\w$]*$/
 
 function getInstanceName(instance: LocaleInstance) {
   return instance.namespace === '' ? 'main instance' : `instance "${instance.namespace}"`
-}
-
-export function appendNamespace(id: string, instance: LocaleInstance) {
-  return instance.namespace === '' ? id : `${id}/${instance.namespace}`
 }
 
 interface LoadFromEntryResult {
@@ -313,7 +309,7 @@ function vueVirtualI18n(options: PluginOptions): Plugin {
       dtsFullPath = path.resolve(configRoot, dtsPath)
 
       context = loadMessageContext(logger, configRoot, instanceMap, slotHandlers)
-      const dts = generateDts(virtualModuleId, context, instanceMap, slotHandlers)
+      const dts = generateDts({ virtualModuleId, instanceMap, slotHandlers, ...context })
       emitDts(dts)
     },
 
@@ -344,12 +340,12 @@ function vueVirtualI18n(options: PluginOptions): Plugin {
           this.addWatchFile(filePath)
         }
 
-        return generateJs(
-          mainInstance,
-          context.messagesPerInstance.get('')!,
+        return generateJs({
+          instance: mainInstance,
+          messages: context.messagesPerInstance.get('')!,
           slotHandlers,
-          context.supportedLocalesPerInstance[''],
-        )
+          supportedLocales: context.supportedLocalesPerInstance[''],
+        })
       } else {
         if (!id.startsWith(`${resolvedModuleId}/`)) return
 
@@ -363,12 +359,12 @@ function vueVirtualI18n(options: PluginOptions): Plugin {
           this.addWatchFile(filePath)
         }
 
-        return generateJs(
+        return generateJs({
           instance,
-          context.messagesPerInstance.get(maybeName)!,
+          messages: context.messagesPerInstance.get(maybeName)!,
           slotHandlers,
-          context.supportedLocalesPerInstance[maybeName],
-        )
+          supportedLocales: context.supportedLocalesPerInstance[maybeName],
+        })
       }
     },
 
@@ -381,7 +377,7 @@ function vueVirtualI18n(options: PluginOptions): Plugin {
       if (timestamp !== lastTimestamp) {
         lastTimestamp = timestamp
         context = loadMessageContext(logger, configRoot, instanceMap, slotHandlers)
-        const dts = generateDts(virtualModuleId, context, instanceMap, slotHandlers)
+        const dts = generateDts({ virtualModuleId, instanceMap, slotHandlers, ...context })
         emitDts(dts)
       }
 

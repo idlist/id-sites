@@ -1,47 +1,23 @@
+import type { LocaleType } from '..'
 import { code } from '../utils'
-import type { CodeGenerator } from './define'
+import type { CodeGenerator, DtsGeneratorContext, JsGeneratorContext } from './define'
 import { generatorForStatic } from './static'
 import { generatorForVue } from './vue'
-
-import type {
-  InstanceMap,
-  LocaleInstance,
-  LocaleType,
-  MessageContext,
-  Messages,
-  SlotHandlerRecord,
-} from '..'
 
 const generators: Record<LocaleType, CodeGenerator> = {
   vue: generatorForVue,
   static: generatorForStatic,
 }
 
-export function generateJs(
-  instance: LocaleInstance,
-  messages: Messages,
-  slotHandlers: SlotHandlerRecord,
-  supportedLocales: Set<string>,
-): string {
-  return generators[instance.type].js({
-    instance,
-    messages,
-    slotHandlers,
-    supportedLocales,
-  })
+export function generateJs(context: JsGeneratorContext): string {
+  return generators[context.instance.type].js(context)
 }
 
-export function generateDts(
-  virtualModuleId: string,
-  context: MessageContext,
-  instanceMap: InstanceMap,
-  slotHandlers: SlotHandlerRecord,
-): string {
-  const generatorContext = { virtualModuleId, context, instanceMap, slotHandlers }
+export function generateDts(context: DtsGeneratorContext): string {
   const dtsModules: string[] = []
 
   for (const generator of Object.values(generators)) {
-    dtsModules.push(generator.dts(generatorContext))
+    dtsModules.push(generator.dts(context))
   }
 
   return code`

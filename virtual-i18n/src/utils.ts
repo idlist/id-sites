@@ -1,3 +1,5 @@
+import type { LocaleInstance } from './index'
+
 export function joinText(...text: (string | string[])[]): string {
   return text.flat().join('')
 }
@@ -54,4 +56,8 @@ export function code(text: TemplateStringsArray, ...values: unknown[]): string {
 
 export function codelines(text: TemplateStringsArray, ...values: unknown[]): string {
   return code(text, ...values).trimEnd()
+}
+
+export function appendNamespace(id: string, instance: LocaleInstance) {
+  return instance.namespace === '' ? id : `${id}/${instance.namespace}`
 }
