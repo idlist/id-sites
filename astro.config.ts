@@ -7,7 +7,7 @@ import path from 'node:path'
 import markdown from 'unplugin-vue-markdown/vite'
 import svgLoader from 'vite-svg-loader'
 import { callouts, externalLinks, headingAnchors, wrapTable } from './satteri-plugins'
-import virtualI18n from './virtual-i18n/src'
+import virtualI18n from './vue-virtual-i18n/src'
 
 const licenseNotice = `
 // Check the licenses of bundled dependencies at: https://idl.ist/third-party-licenses.md
