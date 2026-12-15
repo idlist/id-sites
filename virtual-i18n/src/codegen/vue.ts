@@ -86,15 +86,16 @@ ${key}: ${paramsDefs ? `(params: { ${paramsDefs} })` : '()'} => string,
 }
 
 export const generatorForVue = defineGenerator({
-  js({ instance, messages, slotHandlers, supportedLocales }) {
-    const tmplCommon = generateSharedJs(supportedLocales)
+  js(context) {
+    const { instance, messages, slotHandlers, supportedLocales } = context
+    const tmplShared = generateSharedJs(supportedLocales)
     const tmplMessages = generateMessagesJs(messages, slotHandlers)
     const tmplLocale = instance.defaultLocale!
 
     return code`
 import { ref } from 'vue'
 
-${tmplCommon}
+${tmplShared}
 
 export const locale = ref('${tmplLocale}')
 
@@ -119,14 +120,14 @@ export const m = {
       const id = appendNamespace(virtualModuleId, instance)
       const messages = messagesPerInstance.get(instance.namespace)!
       const supportedLocales = supportedLocalesPerInstance[instance.namespace]
-      const dtsCommon = generateSharedDts(supportedLocales)
+      const dtsShards = generateSharedDts(supportedLocales)
       const dtsMessages = generateMessagesDts(messages, slotHandlers)
 
       dtsModules.push(code`
 declare module '${id}' {
   import type { Ref } from 'vue'
 
-  ${dtsCommon}
+  ${dtsShards}
 
   export const locale: Ref<SupportedLocale>
 

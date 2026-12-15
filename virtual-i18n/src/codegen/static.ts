@@ -7,14 +7,28 @@ import { escapeBranches, escapeMessage, generateSharedDts, generateSharedJs } fr
 function generateMessagesJs(
   messages: Messages,
   slotHandlers: SlotHandlerRecord,
+  supportedLocales: Set<string>,
 ) {
-  const tmplFunctions: string[] = []
+  // The shape of the generated JS will be
+  // Record<Locale, Record<key: string, VirtualMessage>
+
+  const tmplLocalesRecord: Record<string, string[]> = {}
+
+  for (const lang of supportedLocales.values()) {
+    tmplLocalesRecord[lang] = []
+  }
 
   for (const [key, langTokensRecord] of messages.entries()) {
-    const tmplBranches: string[] = []
-
-    for (const [lang, tokens] of Object.entries(langTokensRecord)) {
+    for (const lang of supportedLocales) {
+      const tokens = langTokensRecord[lang]
       const tmplValues: string[] = []
+
+      if (tokens == null) {
+        tmplLocalesRecord[lang].push(codelines`
+${key}: () => '${key}',
+`)
+        continue
+      }
 
       for (const token of tokens) {
         if (token.type === 'text') {
@@ -34,22 +48,23 @@ function generateMessagesJs(
         }
       }
 
-      tmplBranches.push(codelines`
-case '${lang}': return \`${joinText(tmplValues)}\`
-`)
+      tmplLocalesRecord[lang].push(codelines`
+${key}: (params) => \`${joinText(tmplValues)}\`,
+  `)
     }
-
-    tmplFunctions.push(codelines`
-${key}: (params) => {
-  switch (locale) {
-    ${tmplBranches}
-    default: return '${key}'
   }
+
+  const tmplLocales: string[] = []
+
+  for (const lang of supportedLocales.values()) {
+    tmplLocales.push(codelines`
+'${lang}': {
+  ${tmplLocalesRecord[lang]}
 },
 `)
   }
 
-  return tmplFunctions
+  return tmplLocales
 }
 
 function generateMessagesDts(messages: Messages, slotHandlers: SlotHandlerRecord) {
@@ -88,21 +103,19 @@ ${key}: ${paramsDefs ? `(params: { ${paramsDefs} })` : '()'} => string,
 export const generatorForStatic = defineGenerator({
   js(context) {
     const { messages, slotHandlers, supportedLocales } = context
-    const tmplCommon = generateSharedJs(supportedLocales)
-    const tmplMessages = generateMessagesJs(messages, slotHandlers)
+    const tmplShards = generateSharedJs(supportedLocales)
+    const tmplMessages = generateMessagesJs(messages, slotHandlers, supportedLocales)
 
-    // Generated code for type: 'static' is for SSG,
-    // so the cost of creating a new closure on each `useI18n()` call is at build time.
-    // This is optimizable, but I'm keeping current design so that the code is simpler
-    // and I can reuse the generation of the message functions.
     return code`
-${tmplCommon}
+${tmplShards}
+
+const messages = {
+  ${tmplMessages}
+}
 
 export function useI18n(locale) {
   return {
-    m: {
-      ${tmplMessages}
-    }
+    m: messages[locale],
   }
 }
 `
@@ -123,20 +136,20 @@ export function useI18n(locale) {
       const id = appendNamespace(virtualModuleId, instance)
       const messages = messagesPerInstance.get(instance.namespace)!
       const supportedLocales = supportedLocalesPerInstance[instance.namespace]
-      const dtsCommon = generateSharedDts(supportedLocales)
+      const dtsShards = generateSharedDts(supportedLocales)
       const dtsMessages = generateMessagesDts(messages, slotHandlers)
 
       dtsModules.push(code`
 declare module '${id}' {
-  ${dtsCommon}
+  ${dtsShards}
 
-  interface MessageCollection {
+  interface UseVirtualI18nReturn {
     m: {
       ${dtsMessages}
     }
   }
 
-  export function useI18n(locale: SupportedLocale): MessageCollection
+  export function useI18n(locale: SupportedLocale): UseVirtualI18nReturn
 }
 `)
     }
