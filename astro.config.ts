@@ -2,12 +2,12 @@ import { satteri, satteriHeadingIdsPlugin as headingIds } from '@astrojs/markdow
 import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
 import vue from '@astrojs/vue'
+import virtualI18n from '@idlist/vue-virtual-i18n'
 import { defineConfig } from 'astro/config'
 import path from 'node:path'
 import markdown from 'unplugin-vue-markdown/vite'
 import svgLoader from 'vite-svg-loader'
 import { callouts, externalLinks, headingAnchors, wrapTable } from './satteri-plugins'
-import virtualI18n from './vue-virtual-i18n/src'
 
 const licenseNotice = `
 // Check the licenses of bundled dependencies at: https://idl.ist/third-party-licenses.md
