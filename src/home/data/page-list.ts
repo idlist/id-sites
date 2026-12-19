@@ -6,15 +6,13 @@ import { FooterBleed } from '@home/designs/footer'
 import FooterScreen from '@home/screens/FooterScreen.vue'
 import HomeBleed from '@home/screens/HomeBleed.vue'
 import HomeScreen from '@home/screens/HomeScreen.vue'
-import HomeWhoami from '@home/screens/HomeWhoami.vue'
-import SkillsGacha from '@home/screens/SkillsGacha.vue'
-import SkillsHeader from '@home/screens/SkillsHeader.vue'
 import WorksBottomLine from '@home/screens/WorksBottomLine.vue'
 import WorksDiamond from '@home/screens/WorksDiamond.vue'
 import WorksFlakepiles from '@home/screens/WorksFlakepiles.vue'
 import WorksHeader from '@home/screens/WorksHeader.vue'
 import WorksOthers from '@home/screens/WorksOthers.vue'
 import type { ViteSvgComponent } from '@home/utils'
+import WhoAmI from '@src/home/screens/WhoAmI.vue'
 import { m, type VirtualMessage } from 'virtual:i18n'
 import type { Component } from 'vue'
 
@@ -43,17 +41,15 @@ export const PageList: NavigationGroup[] = [
     sections: [
       { section: HomeScreen, id: 'home' },
       { section: HomeBleed, id: 'home-bleed' },
-      { section: HomeWhoami, id: 'whoami', draft: true },
     ],
   },
   {
-    gid: 'skills',
+    gid: 'whoami',
     draft: true,
     icon: IconAtom,
-    label: m.groupSkills,
+    label: m.groupWhoAmI,
     sections: [
-      { section: SkillsHeader, id: 'skills' },
-      { section: SkillsGacha, id: 'skill-gacha', query: 'gacha' },
+      { section: WhoAmI, id: 'whoami', draft: true },
     ],
   },
   {
